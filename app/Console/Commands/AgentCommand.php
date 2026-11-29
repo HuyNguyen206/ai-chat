@@ -2,6 +2,10 @@
 
 namespace App\Console\Commands;
 
+use App\Ai\Tools\GetCurrentTime;
+use App\Ai\Tools\ReadFileContent;
+use App\Ai\Tools\ToolInterface;
+use App\Ai\Tools\WriteLog;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
@@ -38,6 +42,10 @@ class AgentCommand extends Command
      */
     public function handle(): int
     {
+//        $toolNameKeys = collect($this->tools())->mapWithKeys(function(ToolInterface $tool) {
+//            return [$tool->definition()['name'] => $tool];
+//        });
+//        dd($toolNameKeys);
         while (true) {
             $message = text('Message', required: true);
             $this->history[] = ['role' => 'user', 'parts' => [['text' => $message]]];
@@ -61,11 +69,18 @@ class AgentCommand extends Command
                 }
                 $this->history[] = ['role' => 'model', 'parts' => $parts];
 
-                $functionCalls->each(function($functionCall) use (&$callToolCount) {
+                $toolNameKeys = collect($this->tools())->mapWithKeys(function(ToolInterface $tool) {
+                    return [$tool->definition()['name'] => $tool];
+                });
+
+                $functionCalls->each(function($functionCall) use (&$callToolCount, $toolNameKeys) {
                     $callToolCount++;
+
                     $function = $functionCall['functionCall'];
 
-                    $result = $this->{$function['name']}(...($function['args'] ?? []));
+                    $result = $toolNameKeys[$function['name']]->use(args: ($function['args'] ?? []));
+
+//                    $result = $this->{$function['name']}(...($function['args'] ?? []));
 
                     $functionResponse = [
                         'name' => $function['name'],
@@ -94,59 +109,23 @@ class AgentCommand extends Command
 
     protected function tools(): array
     {
+        return [
+                new GetCurrentTime,
+                new WriteLog(),
+                new ReadFileContent(),
+           ];
+    }
+
+    protected function readTools(): array
+    {
+        $definitions = [];
+        foreach ($this->tools() as $tool) {
+            $definitions[] = $tool->definition();
+        }
+
         return [[
-            'functionDeclarations' => [
-                [
-                    'name'        => 'get_current_time',
-                    'description' => 'Get the current time of the app.',
-//                    'parameters'  => [
-//                        'type'       => 'object',
-//                        'properties' => [
-//                            'order_id' => ['type' => 'string', 'description' => 'The order ID, e.g. ORD-1234'],
-//                        ],
-//                        'required' => ['order_id'],
-//                    ],
-                ],
-                [
-                    'name'        => 'add_log',
-                    'description' => 'Add a message to log.',
-                    'parameters'  => [
-                        'type'       => 'object',
-                        'properties' => [
-                            'logMessage' => ['type' => 'string', 'description' => 'The log message to add'],
-                        ],
-                        'required' => ['logMessage'],
-                    ],
-                ],
-                [
-                    'name'        => 'read_file_content',
-                    'description' => 'Read the content of a file.',
-                    'parameters'  => [
-                        'type'       => 'object',
-                        'properties' => [
-                            'filePath' => ['type' => 'string', 'description' => 'The path to the file to read'],
-                        ],
-                        'required' => ['filePath'],
-                    ],
-                ],
-                // more functions...
-            ],
+            'functionDeclarations' => $definitions,
         ]];
-    }
-
-    public function get_current_time()
-    {
-        return now()->toDateTimeString() . '|Vietnam time';
-    }
-
-    public function add_log(string $logMessage)
-    {
-        Log::info('Agent log: ' . $logMessage);
-    }
-
-    public function read_file_content(string $filePath)
-    {
-        return file_get_contents(base_path($filePath));
     }
 
     /**
@@ -161,7 +140,7 @@ class AgentCommand extends Command
                 config('services.gemini.model'),
             ), [
                     'contents' => $this->history,
-                    'tools' => $this->tools(),
+                    'tools' => $this->readTools(),
                 ]
             )
             ->throw()
