@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Ai\Tools\GetCurrentTime;
+use App\Ai\Tools\GetRevenue;
 use App\Ai\Tools\ReadFileContent;
 use App\Ai\Tools\ToolInterface;
 use App\Ai\Tools\WriteLog;
@@ -92,6 +93,7 @@ class AgentCommand extends Command
                     $this->history[] = ['role' => 'user', 'parts' => [['functionResponse' => $functionResponse]]];
                     $this->info('This tool has been called: ' . $function['name']);
                 });
+                dump($this->history);
 
                 $response = $this->callAI();
 
@@ -113,6 +115,7 @@ class AgentCommand extends Command
                 new GetCurrentTime,
                 new WriteLog(),
                 new ReadFileContent(),
+                new GetRevenue
            ];
     }
 
