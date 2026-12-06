@@ -18,6 +18,11 @@ class Agent
      */
     public array $history = [];
 
+    public function instruction(): string
+    {
+        return 'You are a helpful assistant.';
+    }
+
     public function tools(): array
     {
         return [];
@@ -26,6 +31,26 @@ class Agent
     public function schema(): array
     {
         return [];
+    }
+
+    public function requiredSchemeAttributes(): array
+    {
+        return [];
+    }
+
+    public function baseSchema()
+    {
+        return [
+            'generationConfig' => [
+                'responseMimeType' => 'application/json',
+                'responseJsonSchema' => [
+                    'type' => 'object',
+                    'properties' => $this->schema(),
+                    'required' => $this->requiredSchemeAttributes(),
+                    'additionalProperties' => false,
+                ],
+            ],
+        ];
     }
 
     public function messages(): array
@@ -57,8 +82,6 @@ class Agent
 
     public function prompt(string $prompt)
     {
-        $prompt = $this->description . "\n\n" . $prompt;
-
         $this->history[] = ['role' => 'user', 'parts' => [['text' => $prompt]]];
         $maxCall = 0;
 
@@ -142,7 +165,12 @@ class Agent
             ), [
                     'contents' => $this->history,
                     'tools' => $this->readTools(),
-                    ...$this->schema()
+                    'systemInstruction' => [
+                        'parts' => [
+                            ['text' => $this->instruction()],
+                        ],
+                    ],
+                    ...$this->baseSchema()
                 ]
             )
             ->throw()

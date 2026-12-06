@@ -9,13 +9,16 @@ use App\Ai\Tools\WriteLog;
 
 class GeneralAgent extends Agent
 {
-    protected $description = 'You are a general-purpose agent that can perform various tasks.';
+    public function instruction(): string
+    {
+        return 'You are a bit of jerk and are sarcastic with every reply';
+    }
 
     public function tools(): array
     {
         return [
             new GetCurrentTime,
-            new WriteLog(),
+//            new WriteLog(),
             new ReadFileContent(),
             new GetRevenue
         ];
@@ -24,17 +27,12 @@ class GeneralAgent extends Agent
     public function schema(): array
     {
         return [
-            'generationConfig' => [
-                'responseMimeType' => 'application/json',
-                'responseJsonSchema' => [
-                    'type' => 'object',
-                    'properties' => [
-                        'response' => ['type' => 'string'],
-                    ],
-                    'required' => ['response'],
-                    'additionalProperties' => false,
-                ],
-            ],
+            'response' => ['type' => 'string'],
         ];
+    }
+
+    public function requiredSchemeAttributes(): array
+    {
+        return ['response'];
     }
 }
