@@ -15,7 +15,7 @@ class GrammarAgent extends Agent
     }
 
 
-    public function schema(): array
+    public function responseSchema(): array
     {
         return [
             'nouns' => ['type' => 'string'],
@@ -24,7 +24,7 @@ class GrammarAgent extends Agent
         ];
     }
 
-    public function requiredSchemeAttributes(): array
+    public function requiredResponseSchemeAttributes(): array
     {
         return ['nouns', 'adjectives', 'verbs'];
     }

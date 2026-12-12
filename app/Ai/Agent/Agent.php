@@ -9,7 +9,7 @@ use function Laravel\Prompts\spin;
 
 class Agent
 {
-    public int $maxApiCall = 3;
+    public int $maxApiCall = 5;
 
     /**
      * The conversation so far, in Gemini's "contents" format.
@@ -28,25 +28,25 @@ class Agent
         return [];
     }
 
-    public function schema(): array
+    public function responseSchema(): array
     {
         return [];
     }
 
-    public function requiredSchemeAttributes(): array
+    public function requiredResponseSchemeAttributes(): array
     {
         return [];
     }
 
-    public function baseSchema()
+    public function baseResponseSchema()
     {
         return [
             'generationConfig' => [
                 'responseMimeType' => 'application/json',
                 'responseJsonSchema' => [
                     'type' => 'object',
-                    'properties' => $this->schema(),
-                    'required' => $this->requiredSchemeAttributes(),
+                    'properties' => $this->responseSchema(),
+                    'required' => $this->requiredResponseSchemeAttributes(),
                     'additionalProperties' => false,
                 ],
             ],
@@ -170,7 +170,7 @@ class Agent
                             ['text' => $this->instruction()],
                         ],
                     ],
-                    ...$this->baseSchema()
+                    ...$this->baseResponseSchema()
                 ]
             )
             ->throw()
