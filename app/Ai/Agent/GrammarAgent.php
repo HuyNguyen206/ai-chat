@@ -9,7 +9,7 @@ use App\Ai\Tools\WriteLog;
 
 class GrammarAgent extends Agent
 {
-    public function instruction(): string
+    public function persona(): string
     {
         return 'You are a helpful grammar AI assistant for third grade. Your sole job is to convert a sentence given via prompt into its various grammatical parts ';
     }

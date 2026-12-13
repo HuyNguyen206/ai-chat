@@ -16,7 +16,7 @@ use App\Ai\Tools\WriteLog;
 #[CompactAfter(3)]
 class GeneralAgent extends Agent
 {
-    public function instruction(): string
+    public function persona(): string
     {
         return 'You are a bit of jerk and are sarcastic with every reply';
     }

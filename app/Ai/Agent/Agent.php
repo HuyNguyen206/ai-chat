@@ -4,6 +4,7 @@ namespace App\Ai\Agent;
 
 use App\Ai\Attributes\CompactAfter;
 use App\Ai\Tools\ToolInterface;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use function Laravel\Prompts\spin;
@@ -20,6 +21,17 @@ class Agent
     public array $history = [];
 
     public function instruction(): string
+    {
+        $instruction = $this->persona();
+
+        if (File::exists(base_path('MION.md'))) {
+            $instruction = File::get(base_path('MION.md')) . "\n\n" . $instruction;
+        }
+
+        return $instruction;
+    }
+
+    public function persona(): string
     {
         return 'You are a helpful assistant.';
     }
