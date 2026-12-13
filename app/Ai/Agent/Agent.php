@@ -2,6 +2,7 @@
 
 namespace App\Ai\Agent;
 
+use App\Ai\Attributes\CompactAfter;
 use App\Ai\Tools\ToolInterface;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -9,7 +10,7 @@ use function Laravel\Prompts\spin;
 
 class Agent
 {
-    public int $maxApiCall = 5;
+    public int $maxApiCall = 10;
 
     /**
      * The conversation so far, in Gemini's "contents" format.
@@ -82,7 +83,17 @@ class Agent
 
     public function prompt(string $prompt)
     {
+        $attributes = (new \ReflectionClass($this))->getAttributes(CompactAfter::class);
+
+        $config = $attributes ? $attributes[0]?->newInstance() : new CompactAfter(30);
+
+        if ($this->shouldCompact($config)) {
+            //compact and sumarize the history
+            $this->compact();
+        }
+
         $this->history[] = ['role' => 'user', 'parts' => [['text' => $prompt]]];
+
         $maxCall = 0;
 
         $response = $this->callAI();
@@ -143,7 +154,9 @@ class Agent
         }
 
         $aiResponseMessage = $response['candidates'][0]['content']['parts'][0]['text'] ?? 'No response from Gemini.';
+
         $this->history[] = ['role' => 'model', 'parts' => [['text' => $aiResponseMessage]]];
+        dump('history: ', $this->history);
 
         Log::info('Agent log: ' . $aiResponseMessage);
         Log::info('Inner loop Api Call Count: ' . $innerLoopApiCallCount);
@@ -155,7 +168,7 @@ class Agent
     /**
      * @return mixed
      */
-    public function callAI(): mixed
+    public function callAI(bool $useTools = true): mixed
     {
         return Http::withHeaders(['x-goog-api-key' => config('services.gemini.api_key')])
             ->timeout(60)
@@ -164,7 +177,7 @@ class Agent
                 config('services.gemini.model'),
             ), [
                     'contents' => $this->history,
-                    'tools' => $this->readTools(),
+                    'tools' => $useTools ? $this->readTools() : [],
                     'systemInstruction' => [
                         'parts' => [
                             ['text' => $this->instruction()],
@@ -175,5 +188,39 @@ class Agent
             )
             ->throw()
             ->json();
+    }
+
+    public function shouldCompact(CompactAfter $config): bool
+    {
+        return count($this->history) > $config->threshold;
+    }
+
+    /**
+     * @return array
+     */
+    public function compact(): array
+    {
+        $this->history[] = [
+            'role' => 'user',
+            'parts' => [
+                ['text' => 'Please summarize the conversation history concisely. Preserve key facts, decision, tool results and unsolved questions. Do not use any tool.
+                Omit pleasantries and redundant exchanges']
+            ]
+        ];
+
+        $response = $this->callAI(false);
+        dump('Response from compact: ', $response);
+        $aiResponseMessage = $response['candidates'][0]['content']['parts'][0]['text'] ?? 'No response from Gemini.';
+
+        $this->history = [
+            [
+                'role' => 'model',
+                'parts' => [
+                    ['text' => 'Summary of the conversation: \n\n' . $aiResponseMessage]
+                ]
+            ]
+        ];
+
+        return array($response, $aiResponseMessage);
     }
 }

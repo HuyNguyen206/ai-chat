@@ -2,6 +2,7 @@
 
 namespace App\Ai\Agent;
 
+use App\Ai\Attributes\CompactAfter;
 use App\Ai\Tools\GetCurrentTime;
 use App\Ai\Tools\GetRevenue;
 use App\Ai\Tools\Glob;
@@ -12,6 +13,7 @@ use App\Ai\Tools\SearchFile;
 use App\Ai\Tools\WriteFileContent;
 use App\Ai\Tools\WriteLog;
 
+#[CompactAfter(3)]
 class GeneralAgent extends Agent
 {
     public function instruction(): string
