@@ -3,15 +3,16 @@
 namespace App\Ai\Agent;
 
 use App\Ai\Attributes\CompactAfter;
+use App\Ai\Memory\Store;
 use App\Ai\Tools\GetCurrentTime;
 use App\Ai\Tools\GetRevenue;
 use App\Ai\Tools\Glob;
 use App\Ai\Tools\ListFile;
+use App\Ai\Tools\Memory;
 use App\Ai\Tools\ReadFileContent;
 use App\Ai\Tools\RunBash;
 use App\Ai\Tools\SearchFile;
 use App\Ai\Tools\WriteFileContent;
-use App\Ai\Tools\WriteLog;
 
 #[CompactAfter(3)]
 class GeneralAgent extends Agent
@@ -29,7 +30,8 @@ class GeneralAgent extends Agent
             new ListFile(),
             new SearchFile(),
             new RunBash(),
-            new Glob()
+            new Glob(),
+            new Memory
         ];
     }
 
